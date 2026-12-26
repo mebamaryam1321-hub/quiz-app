@@ -1,20 +1,46 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>web basics </title>
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Web Basics Quiz</title>
+  <link rel="stylesheet" href="style.css">
 </head>
-
 <body>
-    <section id="start-screen" >
-       <h1>Web Quizes</h1>
-       <p>Test your HTML, CSS and JavaScript basics </p>
-       <button id="start-btn">start</button>
-       <p id ="score">Best score:0</p>
+  <main class="quiz">
 
+    <!-- Screen 1: start -->
+    <section id="start-screen">
+      <h1>Web Basics Quiz</h1>
+      <p>Test your HTML, CSS and JavaScript. You have 15 seconds per question.</p>
+      <p>Best score: <strong id="best-score">0</strong></p>
+      <button id="start-btn" class="btn">Start quiz</button>
     </section>
-    <script src="script.js"></script>
+
+    <!-- Screen 2: question -->
+    <section id="question-screen" class="hidden">
+      <div class="status">
+        <span id="counter"></span>
+        <span id="timer"></span>
+      </div>
+      <div class="progress"><div id="progress-bar"></div></div>
+      <h2 id="question"></h2>
+      <div id="answers"></div>
+      <p id="feedback" aria-live="polite"></p>
+      <button id="next-btn" class="btn hidden">Next question</button>
+    </section>
+
+    <!-- Screen 3: result -->
+    <section id="result-screen" class="hidden">
+      <h2>Your result</h2>
+      <p id="final-score"></p>
+      <p id="message"></p>
+      <button id="restart-btn" class="btn">Play again</button>
+    </section>
+
+  </main>
+
+  <!-- The script is last, so the elements above already exist -->
+  <script src="script.js"></script>
 </body>
 </html>

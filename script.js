@@ -1,88 +1,131 @@
-// 1. The questions. "correct" is the position of the right answer (starts at 0)
+// 1. DATA: each question is an object. "correct" is the index (starts at 0).
 const questions = [
-    { text: "Which language styles a web page?", answers: ["HTML", "CSS", "JavaScript", "C++"], correct: 1 },
-    { text: "Which tag makes the biggest heading?", answers: ["<h6>", "<head>", "<h1>", "<title>"], correct: 2 },
-    { text: "Which keyword creates a value that can't be reassigned?", answers: ["const", "let", "var", "function"], correct: 0 }
+  { text: "What does HTML stand for?",
+    answers: ["HyperText Markup Language", "High Tech Modern Language", "Home Tool Markup Language"],
+    correct: 0 },
+  { text: "Which CSS property changes text color?",
+    answers: ["font-color", "color", "text-style"],
+    correct: 1 },
+  { text: "Which keyword declares a variable that cannot be reassigned?",
+    answers: ["let", "var", "const"],
+    correct: 2 },
+  { text: "Which HTML tag creates a link?",
+    answers: ["<link>", "<a>", "<href>"],
+    correct: 1 },
+  { text: "Which method selects an element by its id?",
+    answers: ["getElementById()", "querySelectorAll()", "createElement()"],
+    correct: 0 }
 ];
 
-// 2. Things we need to remember
-const card = document.getElementById("start-screen");
-const startBtn = document.getElementById("start-btn");
+const TIME_LIMIT = 15;
+
+// 2. ELEMENTS: a short helper so we don't repeat document.getElementById
+const $ = (id) => document.getElementById(id);
+
+// 3. STATE: values that change while playing
 let current = 0;
 let score = 0;
-let best = Number(localStorage.getItem("best")) || 0;
-document.getElementById("score").textContent = "Best score: " + best;
+let timeLeft = TIME_LIMIT;
+let timerId = null;
 
-// 3. Helper: create an element and put it in the card
-function add(tag, text) {
-    const element = document.createElement(tag);
-    element.textContent = text;
-    card.appendChild(element);
-    return element;
+// localStorage keeps the best score after the page is closed
+let best = Number(localStorage.getItem("quizBest")) || 0;
+$("best-score").textContent = best;
+
+// 4. FUNCTIONS
+function showScreen(id) {
+  ["start-screen", "question-screen", "result-screen"].forEach((screen) => {
+    $(screen).classList.toggle("hidden", screen !== id);
+  });
 }
 
-// 4. Start (or restart) the quiz
 function startQuiz() {
-    current = 0;
-    score = 0;
-    showQuestion();
+  current = 0;
+  score = 0;
+  showScreen("question-screen");
+  showQuestion();
 }
 
-// 5. Show one question with its answer buttons
 function showQuestion() {
-    card.innerHTML = "";
-    const q = questions[current];
-    add("p", "Question " + (current + 1) + " of " + questions.length);
-    add("h2", q.text);
+  const q = questions[current];
 
-    q.answers.forEach(function (answer, index) {
-        const button = add("button", answer);
-        button.className = "answer";
-        button.addEventListener("click", function () {
-            checkAnswer(index);
-        });
-    });
+  $("counter").textContent = `Question ${current + 1} of ${questions.length}`;
+  $("progress-bar").style.width = `${(current / questions.length) * 100}%`;
+  $("question").textContent = q.text;
+  $("feedback").textContent = "";
+  $("next-btn").classList.add("hidden");
+  $("answers").innerHTML = ""; // remove the old buttons
+
+  q.answers.forEach((answer, index) => {
+    const button = document.createElement("button");
+    button.className = "answer";
+    button.textContent = answer; // textContent shows "<a>" as text
+    button.addEventListener("click", () => checkAnswer(index));
+    $("answers").appendChild(button);
+  });
+
+  startTimer();
 }
 
-// 6. Color the answers and count the score
+function startTimer() {
+  clearInterval(timerId);
+  timeLeft = TIME_LIMIT;
+  $("timer").textContent = `${timeLeft}s left`;
+
+  timerId = setInterval(() => {
+    timeLeft--;
+    $("timer").textContent = `${timeLeft}s left`;
+    if (timeLeft === 0) checkAnswer(null); // null means no answer
+  }, 1000);
+}
+
 function checkAnswer(chosen) {
-    const correct = questions[current].correct;
-    const buttons = card.querySelectorAll(".answer");
+  clearInterval(timerId);
+  const q = questions[current];
 
-    buttons.forEach(function (button) {
-        button.disabled = true;
-    });
+  document.querySelectorAll(".answer").forEach((button, index) => {
+    button.disabled = true; // only one try
+    if (index === q.correct) button.classList.add("correct");
+    else if (index === chosen) button.classList.add("wrong");
+  });
 
-    buttons[correct].style.backgroundColor = "#6ee7b7";
-    if (chosen === correct) {
-        score++;
-    } else {
-        buttons[chosen].style.backgroundColor = "#fda4af";
-    }
+  if (chosen === q.correct) {
+    score++;
+    $("feedback").textContent = "Correct!";
+  } else if (chosen === null) {
+    $("feedback").textContent = "Time is up. The right answer is highlighted.";
+  } else {
+    $("feedback").textContent = "Not quite. The right answer is highlighted.";
+  }
 
-    add("button", "Next").addEventListener("click", nextQuestion);
+  const isLast = current === questions.length - 1;
+  $("next-btn").textContent = isLast ? "See result" : "Next question";
+  $("next-btn").classList.remove("hidden");
 }
 
-// 7. Go to the next question, or finish
 function nextQuestion() {
-    current++;
-    if (current < questions.length) {
-        showQuestion();
-    } else {
-        showResult();
-    }
+  current++;
+  if (current < questions.length) showQuestion();
+  else showResult();
 }
 
-// 8. Show the final score and save the best one
 function showResult() {
-    if (score > best) {
-        best = score;
-        localStorage.setItem("best", best);
-    }
-    card.innerHTML = "";
-    add("h2", "You scored " + score + " out of " + questions.length);
-    add("p", "Best score: " + best);
-    add("button", "Try again").addEventListener("click", startQuiz);
+  showScreen("result-screen");
+  $("final-score").textContent = `You scored ${score} out of ${questions.length}.`;
+
+  const percent = (score / questions.length) * 100;
+  if (percent === 100) $("message").textContent = "Perfect score!";
+  else if (percent >= 60) $("message").textContent = "Good work. Try for full marks.";
+  else $("message").textContent = "Keep practicing and play again.";
+
+  if (score > best) {
+    best = score;
+    localStorage.setItem("quizBest", best);
+    $("best-score").textContent = best;
+  }
 }
 
-startBtn.addEventListener("click", startQuiz);
+// 5. EVENTS: connect buttons to functions
+$("start-btn").addEventListener("click", startQuiz);
+$("next-btn").addEventListener("click", nextQuestion);
+$("restart-btn").addEventListener("click", startQuiz);
